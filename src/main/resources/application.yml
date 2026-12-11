@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: fifteen-minute-city
+  profiles:
+    # `./mvnw spring-boot:run` with no profile set runs as `local`
+    default: local
+  jpa:
+    # Flyway owns the schema. Hibernate only checks that entities match it,
+    # and fails at startup if they don't
+    hibernate:
+      ddl-auto: validate
+    # Otherwise lazy loading can run SQL while the JSON response is being written
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      # `never` in prod hides DB/Redis details from strangers
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:fmc}
+    username: ${DB_USER:fmc}
+    password: ${DB_PASSWORD:fmc}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+---
+# No datasource or Redis address here on purpose: Testcontainers starts both and
+# @ServiceConnection hands their random ports to Spring
+spring:
+  config:
+    activate:
+      on-profile: test
+
+management:
+  endpoint:
+    health:
+      # db and redis components must be visible.
+      show-details: always
+
+logging:
+  level:
+    org.testcontainers: INFO
+    com.fifteenminutecity: DEBUG
