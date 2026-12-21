@@ -1,0 +1,33 @@
+# Local development only. Values match the defaults of the `local` profile in application.yml.
+services:
+  postgis:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: fmc
+      POSTGRES_USER: fmc
+      POSTGRES_PASSWORD: fmc
+    ports:
+      # 127.0.0.1: reachable from this machine only, not from the whole network
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgis-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h forces TCP: during first-time setup Postgres answers only on its internal socket,
+      # so without it the container would look ready too early
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "fmc", "-d", "fmc"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgis-data:
