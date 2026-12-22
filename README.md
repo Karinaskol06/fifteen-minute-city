@@ -1,0 +1,38 @@
+# 15-Minute City Analyser
+
+[![CI](https://github.com/Karinaskol06/fifteen-minute-city/actions/workflows/ci.yml/badge.svg)](https://github.com/Karinaskol06/fifteen-minute-city/actions/workflows/ci.yml)
+
+Enter an address in Poland and see how much of daily life (shops, healthcare, schools,
+public transport, parks and more) is reachable within 15 minutes on foot or by bike.
+
+## Tech stack
+
+Java 21, Spring Boot 4.2, PostgreSQL + PostGIS, Flyway, Redis, Testcontainers, GitHub Actions.
+
+## Run locally
+
+You need a JDK (21 or newer) and Docker. On Windows, use `.\mvnw.cmd` instead of `./mvnw`.
+
+```bash
+docker compose up -d --wait   # start PostGIS and Redis
+./mvnw spring-boot:run        # start the app
+```
+
+- Health check: http://localhost:8080/actuator/health
+- Swagger UI: http://localhost:8080/swagger-ui.html
+
+Stop the containers with `docker compose down`. Add `-v` to delete the local data too.
+
+## Run the tests
+
+```bash
+./mvnw clean verify
+```
+
+Docker must be running: the integration tests start their own PostGIS and Redis.
+The coverage report is written to `target/site/jacoco/index.html`.
+
+## Data and attribution
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available
+under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/).

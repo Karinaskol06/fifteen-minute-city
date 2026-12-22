@@ -7,13 +7,11 @@ services:
       POSTGRES_USER: fmc
       POSTGRES_PASSWORD: fmc
     ports:
-      # 127.0.0.1: reachable from this machine only, not from the whole network
+      # 127.0.0.1: reachable from this machine only
       - "127.0.0.1:5432:5432"
     volumes:
       - postgis-data:/var/lib/postgresql/data
     healthcheck:
-      # -h forces TCP: during first-time setup Postgres answers only on its internal socket,
-      # so without it the container would look ready too early
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "fmc", "-d", "fmc"]
       interval: 5s
       timeout: 3s

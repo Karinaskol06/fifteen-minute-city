@@ -8,7 +8,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * PostGIS and Redis for integration tests, one container each per test JVM.
+ * PostGIS and Redis for integration tests, one container each per Spring test context.
  *
  * <p>{@code @ServiceConnection} makes Spring read the JDBC URL, user, password and the Redis
  * host/port from the running containers, so no address is written in {@code application.yml}.

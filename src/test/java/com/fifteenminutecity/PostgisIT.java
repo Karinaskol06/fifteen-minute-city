@@ -13,8 +13,7 @@ import org.springframework.test.context.ActiveProfiles;
 /**
  * Proves that the database is a working PostGIS and that Flyway ran against it.
  *
- * <p>Same three annotations as {@link HealthEndpointIT}, so Spring reuses the already running
- * application and containers instead of starting a second set.
+ * <p> Spring reuses the already running application instead of starting a second set.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
@@ -45,7 +44,7 @@ class PostgisIT {
 
     @Test
     void distanceIsMeasuredInMetresOnTheGlobe() {
-        // Two points 1 degree of latitude apart. By hand: 40,000 km around the Earth / 360 = 111 km.
+        // By hand: 40,000 km around the Earth / 360 = 111 km.
         // ST_MakePoint takes longitude first, then latitude.
         Double metres = jdbc.sql("""
                         SELECT ST_Distance(
