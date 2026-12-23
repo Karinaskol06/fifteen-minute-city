@@ -13,6 +13,9 @@ Java 21, Spring Boot 4.2, PostgreSQL + PostGIS, Flyway, Redis, Testcontainers, G
 
 You need a JDK (21 or newer) and Docker. On Windows, use `.\mvnw.cmd` instead of `./mvnw`.
 
+Copy `.env.example` to `.env` and set `NOMINATIM_CONTACT_EMAIL` to your email. The app sends it to
+Nominatim, the address search, so they can reach you. The app does not start without it.
+
 ```bash
 docker compose up -d --wait   # start PostGIS and Redis
 ./mvnw spring-boot:run        # start the app

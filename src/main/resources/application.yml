@@ -13,6 +13,16 @@ spring:
     open-in-view: false
   flyway:
     locations: classpath:db/migration
+  http:
+    clients:
+      # Without these, a silent external API would block our request forever
+      connect-timeout: 3s
+      read-timeout: 10s
+
+nominatim:
+  base-url: https://nominatim.openstreetmap.org
+  # Part of the User-Agent. Nominatim requires one that identifies the app, the email is our addition
+  contact-email: ${NOMINATIM_CONTACT_EMAIL:}
 
 management:
   endpoints:
@@ -35,6 +45,8 @@ spring:
   config:
     activate:
       on-profile: local
+    # Spring does not read .env by itself
+    import: optional:file:.env[.properties]
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:fmc}
     username: ${DB_USER:fmc}
@@ -62,6 +74,11 @@ management:
     health:
       # db and redis components must be visible.
       show-details: always
+
+nominatim:
+  # Nothing listens here, so a test can never call the real API by accident
+  base-url: http://localhost:1
+  contact-email: test@example.com
 
 logging:
   level:

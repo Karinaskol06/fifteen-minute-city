@@ -49,6 +49,11 @@ class ProfileConfigurationTest {
     }
 
     @Test
+    void testProfileCannotCallTheRealNominatim() {
+        assertThat(documentFor("test").getProperty("nominatim.base-url")).startsWith("http://localhost");
+    }
+
+    @Test
     void localProfileReadsDatabasePasswordFromEnvironment() {
         Properties local = documentFor("local");
 
