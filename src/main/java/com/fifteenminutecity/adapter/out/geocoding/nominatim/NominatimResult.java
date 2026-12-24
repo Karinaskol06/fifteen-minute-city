@@ -7,6 +7,7 @@ record NominatimResult(
         String lat, String lon, @JsonProperty("display_name") String displayName, Address address) {
 
     /** Nominatim sends only the parts this address has. The fields for missing parts are null. */
+    // JSON from Nominatim has an object inside an object, so copying its shape
     record Address(
             String city,
             String town,

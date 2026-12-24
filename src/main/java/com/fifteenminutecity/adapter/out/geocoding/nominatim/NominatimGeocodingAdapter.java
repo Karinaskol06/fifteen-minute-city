@@ -36,16 +36,23 @@ class NominatimGeocodingAdapter implements GeocodingPort {
 
     private List<NominatimResult> search(String address) {
         try {
+            // Prepare a GET request
             List<NominatimResult> results = http.get()
+                    // Build its address with parameters, add /search to a base url
                     .uri(uri -> uri.path("/search")
-                            // Not the address itself: "+" would turn into a space, "{" would fail
+                            // q is the next search, address is an empty slot that will be filled
                             .queryParam("q", "{address}")
+                            // Answer in JSON
                             .queryParam("format", "jsonv2")
+                            // Search only in Poland
                             .queryParam("countrycodes", "pl")
+                            // Include the address part with city and district
                             .queryParam("addressdetails", 1)
                             .queryParam("limit", 1)
                             .build(address))
+                    // Receive the response
                     .retrieve()
+                    // Create a Java NominatimResult object from JSON
                     .body(new ParameterizedTypeReference<>() {});
             if (results == null) {
                 throw new RestClientException("Empty body");

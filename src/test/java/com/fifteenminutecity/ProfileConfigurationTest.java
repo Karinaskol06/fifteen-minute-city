@@ -49,8 +49,11 @@ class ProfileConfigurationTest {
     }
 
     @Test
-    void testProfileCannotCallTheRealNominatim() {
-        assertThat(documentFor("test").getProperty("nominatim.base-url")).startsWith("http://localhost");
+    void testProfileCannotCallTheRealApis() {
+        Properties test = documentFor("test");
+
+        assertThat(test.getProperty("nominatim.base-url")).startsWith("http://localhost");
+        assertThat(test.getProperty("overpass.base-url")).startsWith("http://localhost");
     }
 
     @Test

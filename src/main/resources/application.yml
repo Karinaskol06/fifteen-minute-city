@@ -24,6 +24,11 @@ nominatim:
   # Part of the User-Agent. Nominatim requires one that identifies the app, the email is our addition
   contact-email: ${NOMINATIM_CONTACT_EMAIL:}
 
+overpass:
+  base-url: https://overpass-api.de
+  # Longer than [timeout:25] in the query, so Overpass can tell us itself that it ran out of time
+  read-timeout: 30s
+
 management:
   endpoints:
     web:
@@ -79,6 +84,9 @@ nominatim:
   # Nothing listens here, so a test can never call the real API by accident
   base-url: http://localhost:1
   contact-email: test@example.com
+
+overpass:
+  base-url: http://localhost:1
 
 logging:
   level:
