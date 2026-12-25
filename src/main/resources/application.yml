@@ -25,9 +25,14 @@ nominatim:
   contact-email: ${NOMINATIM_CONTACT_EMAIL:}
 
 overpass:
-  base-url: https://overpass-api.de
+  base-url: https://overpass.private.coffee
   # Longer than [timeout:25] in the query, so Overpass can tell us itself that it ran out of time
   read-timeout: 30s
+
+openrouteservice:
+  base-url: https://api.heigit.org/openrouteservice
+  # Secret: only from the environment or .env, never written here
+  api-key: ${ORS_API_KEY:}
 
 management:
   endpoints:
@@ -87,6 +92,10 @@ nominatim:
 
 overpass:
   base-url: http://localhost:1
+
+openrouteservice:
+  base-url: http://localhost:1
+  api-key: not-a-real-key
 
 logging:
   level:

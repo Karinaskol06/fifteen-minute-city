@@ -24,7 +24,7 @@ class OverpassManualCheck {
         var adapter = new OverpassPlacesAdapter(
                 RestClient.builder(),
                 HttpClientSettings.defaults(),
-                new OverpassProperties("https://overpass-api.de", Duration.ofSeconds(30)));
+                new OverpassProperties("https://overpass.private.coffee", Duration.ofSeconds(30)));
 
         var places = adapter.findNearby(new Coordinates(51.2465, 22.5603), 1200, EnumSet.allOf(Category.class));
 

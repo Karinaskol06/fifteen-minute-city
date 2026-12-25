@@ -13,8 +13,12 @@ Java 21, Spring Boot 4.2, PostgreSQL + PostGIS, Flyway, Redis, Testcontainers, G
 
 You need a JDK (21 or newer) and Docker. On Windows, use `.\mvnw.cmd` instead of `./mvnw`.
 
-Copy `.env.example` to `.env` and set `NOMINATIM_CONTACT_EMAIL` to your email. The app sends it to
-Nominatim, the address search, so they can reach you. The app does not start without it.
+Copy `.env.example` to `.env` and set both values. The app does not start without them.
+
+- `NOMINATIM_CONTACT_EMAIL`: your email. The app sends it to Nominatim, the address search, so they
+  can reach you.
+- `ORS_API_KEY`: your free key from [openrouteservice](https://openrouteservice.org), which
+  calculates travel times.
 
 ```bash
 docker compose up -d --wait   # start PostGIS and Redis
@@ -39,3 +43,5 @@ The coverage report is written to `target/site/jacoco/index.html`.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available
 under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/).
+
+Travel times and reachable areas © [openrouteservice.org](https://openrouteservice.org) by HeiGIT.
