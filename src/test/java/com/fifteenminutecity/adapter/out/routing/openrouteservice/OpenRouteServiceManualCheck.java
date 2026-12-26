@@ -36,7 +36,8 @@ class OpenRouteServiceManualCheck {
     private static final Coordinates NARUTOWICZA_10 = new Coordinates(51.2465, 22.5603);
     private static final Place PARK = place("Ogród Saski", 51.2486, 22.5479);
     private static final Place CASTLE_SQUARE = place("Near Lublin Castle", 51.2505, 22.5722);
-    private static final Place BALTIC_SEA = place("Baltic Sea", 54.6, 18.9);
+    // More than 2 km from any path, so openrouteservice can't move it to one. The sea has ferry routes
+    private static final Place LAKE = place("Middle of a lake", 54.712, 17.385);
 
     /** File name for the next answer. */
     private String recording;
@@ -59,7 +60,7 @@ class OpenRouteServiceManualCheck {
                 () -> checkTimes(adapter, "times-walk", TravelMode.WALK, List.of(PARK, CASTLE_SQUARE), 2),
                 () -> checkTimes(adapter, "times-bike", TravelMode.BIKE, List.of(PARK, CASTLE_SQUARE), 2),
                 // One place without a way to it must not spoil the others
-                () -> checkTimes(adapter, "times-unreachable", TravelMode.WALK, List.of(PARK, BALTIC_SEA), 1));
+                () -> checkTimes(adapter, "times-unreachable", TravelMode.WALK, List.of(PARK, LAKE), 1));
     }
 
     private void checkZone(OpenRouteServiceAdapter adapter, String name, TravelMode mode) {

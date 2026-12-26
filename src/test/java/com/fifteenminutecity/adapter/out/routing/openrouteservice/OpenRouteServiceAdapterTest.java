@@ -12,7 +12,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fifteenminutecity.config.OpenRouteServiceProperties;
 import com.fifteenminutecity.domain.model.Coordinates;
@@ -216,7 +215,7 @@ class OpenRouteServiceAdapterTest {
                 .measure(NARUTOWICZA_10, TravelMode.WALK, List.of(PARK, BAKERY)));
     }
 
-    // Real answers, saved by OpenRouteServiceManualCheck. Skipped until it has been run
+    // Real answers, saved by OpenRouteServiceManualCheck
 
     @ParameterizedTest
     @CsvSource({"zone-walk, WALK", "zone-bike, BIKE"})
@@ -242,9 +241,19 @@ class OpenRouteServiceAdapterTest {
                 .allMatch(place -> place.distanceMeters() > 50 && place.distanceMeters() < 4_000);
     }
 
+    /** The second place was in the middle of a lake. */
+    @Test
+    void understandsARealPlaceThatNobodyCanReach() throws IOException {
+        orsAnswers(recorded("times-unreachable"));
+        var lake = new Place(Optional.empty(), PlaceType.PARK, new Coordinates(54.712, 17.385));
+
+        assertThat(adapter.measure(NARUTOWICZA_10, TravelMode.WALK, List.of(PARK, lake)))
+                .extracting(NearestPlace::place)
+                .containsExactly(PARK);
+    }
+
     private static ResponseDefinitionBuilder recorded(String name) throws IOException {
         var file = new ClassPathResource("wiremock/openrouteservice/" + name + ".json");
-        assumeTrue(file.exists(), "Run OpenRouteServiceManualCheck first");
         return okJson(file.getContentAsString(StandardCharsets.UTF_8));
     }
 
