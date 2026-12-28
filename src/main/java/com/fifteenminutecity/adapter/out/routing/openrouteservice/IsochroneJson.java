@@ -6,13 +6,20 @@ import java.util.List;
 /** Isochrone: the area reachable within a time limit. Points are [longitude, latitude]. */
 final class IsochroneJson {
 
-    /** What we send. The range is in seconds when the type is "time". */
+    /** What we send */
     record Request(
-            List<List<Double>> locations, List<Long> range, @JsonProperty("range_type") String rangeType) {}
+            // Nested list represents a list of starts, each is 2 dots
+            List<List<Double>> locations,
+            // How long to walk
+            List<Long> range,
+            // Range is in seconds
+            @JsonProperty("range_type") String rangeType) {}
 
     /** What we get: GeoJSON, a standard format for shapes on a map. */
+    // We get a full answer: a list of zones
     record Response(List<Feature> features) {
 
+        // Can we safely open all the layers (they aren't empty)
         boolean hasOutline() {
             return features != null
                     && !features.isEmpty()
@@ -27,9 +34,10 @@ final class IsochroneJson {
         }
     }
 
+    // One zone
     record Feature(Geometry geometry) {}
 
-    /** Rings, each ring is a list of points, each point is a list of two numbers. */
+    // A shape of that zone
     record Geometry(List<List<List<Double>>> coordinates) {}
 
     private IsochroneJson() {}

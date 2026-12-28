@@ -27,8 +27,9 @@ class OverpassPlacesAdapter implements PlacesPort {
     // Every tag here must also be in OsmTags, and the other way round
 
     // Answer in JSON, within 1200m of the point, whose tag is one of these
+    // maxsize: 128 MiB. Without it Overpass reserves 512, and a busy server refuses us more often
     static final String QUERY = """
-            [out:json][timeout:25];
+            [out:json][timeout:25][maxsize:134217728];
             (
               nwr(around:{around})["shop"~"^(supermarket|convenience|bakery)$"];
               nwr(around:{around})["amenity"~"^(marketplace|pharmacy|clinic|doctors|school|kindergarten)$"];

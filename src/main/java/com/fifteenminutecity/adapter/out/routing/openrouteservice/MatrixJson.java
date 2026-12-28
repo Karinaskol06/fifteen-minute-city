@@ -2,17 +2,20 @@ package com.fifteenminutecity.adapter.out.routing.openrouteservice;
 
 import java.util.List;
 
-/** Matrix: a table of times and distances between points. */
+/** Matrix: a box for 2 forms we send and get back */
 final class MatrixJson {
 
-    /** Sources and destinations are positions in the list of locations. */
+    // What we send
     record Request(
-            List<List<Double>> locations, List<String> sources, List<String> destinations, List<String> metrics) {}
+            // Point 0 is an address, found places come after it
+            List<List<Double>> locations, List<String> sources,
+            // Go to points and tell time and meters (metrics)
+            List<String> destinations, List<String> metrics) {}
 
-    /** One row per source, one number per destination: seconds and metres. Null means no way there. */
+    // What we get from openrouteservice (measured metrics)
     record Response(List<List<Double>> durations, List<List<Double>> distances) {
 
-        /** With a missing number, every place after it would get the time of its neighbour. */
+        // If 2 places were sent, should be 2 durations and 2 distances
         boolean hasOneRowOf(int places) {
             return isOneRowOf(places, durations) && isOneRowOf(places, distances);
         }

@@ -98,6 +98,7 @@ class OverpassPlacesAdapterTest {
         // One withFormParam with and(): a second one for "data" would replace the first
         OVERPASS.verify(1, postRequestedFor(urlEqualTo("/api/interpreter"))
                 .withFormParam("data", containing("nwr(around:1200,51.2465,22.5603)[\"shop\"~")
+                        .and(containing("[timeout:25][maxsize:134217728];"))
                         .and(containing("out center;")))
                 .withHeader("User-Agent", equalTo("fifteen-minute-city")));
     }
@@ -138,12 +139,13 @@ class OverpassPlacesAdapterTest {
     }
 
     /** Status 200 and a valid list, but the search was cut off in the middle. */
-    @Test
-    void queryThatRanOutOfTimeIsAnError() {
+    @ParameterizedTest
+    @ValueSource(strings = {"Query timed out", "Query run out of memory"})
+    void queryThatWasCutOffIsAnError(String reason) {
         overpassAnswers(okJson("""
                 {"elements": [{"type": "node", "id": 1, "lat": 51.24, "lon": 22.56, "tags": {"shop": "bakery"}}],
-                 "remark": "runtime error: Query timed out in \\"query\\" at line 4 after 26 seconds."}
-                """));
+                 "remark": "runtime error: %s in \\"query\\" at line 4."}
+                """.formatted(reason)));
 
         assertSearchFails(adapter);
     }
