@@ -26,6 +26,8 @@ record PreviewResponse(
     private static final String ATTRIBUTION = "© OpenStreetMap contributors, © openrouteservice.org by HeiGIT";
 
     /** The name is null when the map has none. */
+    // Same as NearestPlace in domain, but used by the controller code, not service
+    // Not a Java object, but text and numbers for JSON format
     record NearbyPlace(
             String name, PlaceType type, long travelSeconds, int distanceMeters, double latitude, double longitude) {
 
@@ -42,14 +44,18 @@ record PreviewResponse(
     }
 
     static PreviewResponse from(AddressPreview preview) {
+        // Takes the finished AddressPreview
         var location = preview.location();
         // EnumMap keeps the order of the enum
         Map<Category, List<NearbyPlace>> categories = new EnumMap<>(Category.class);
+        // Goes through the categories
         for (CategoryResult result : preview.results().values()) {
             categories.put(
                     result.category(),
+                    // Turns every NearestPlace into NearbyPlace
                     result.nearest().stream().map(NearbyPlace::from).toList());
         }
+        // Adds attribution text
         return new PreviewResponse(
                 location.displayName(),
                 location.district().orElse(null),

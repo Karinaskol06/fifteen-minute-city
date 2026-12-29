@@ -34,8 +34,11 @@ class OpenRouteServiceAdapter implements RoutingPort {
     @Override
     public ReachableZone findReachableZone(Coordinates start, TravelMode mode, Duration timeLimit) {
         var request = new IsochroneJson.Request(
-                List.of(toLonLat(start)), List.of(timeLimit.toSeconds()), "time");
+                List.of(toLonLat(start)),
+                List.of(timeLimit.toSeconds()),
+                "time");
 
+        // Sending a request to API (ORS) with all parameters
         var response = send("/v2/isochrones/", mode, request, IsochroneJson.Response.class);
 
         if (!response.hasOutline()) {
@@ -61,8 +64,14 @@ class OpenRouteServiceAdapter implements RoutingPort {
         points.add(toLonLat(start));
         places.forEach(place -> points.add(toLonLat(place.coordinates())));
         List<String> placeNumbers =
-                IntStream.rangeClosed(1, places.size()).mapToObj(String::valueOf).toList();
-        var request = new MatrixJson.Request(points, List.of("0"), placeNumbers, List.of("duration", "distance"));
+                IntStream.rangeClosed(1, places.size()) // Includes the last num
+                        .mapToObj(String::valueOf) // Each number becomes text (API req)
+                        .toList();
+        var request = new MatrixJson.Request(
+                points,
+                List.of("0"), placeNumbers,
+                List.of("duration", "distance")
+        );
 
         var response = send("/v2/matrix/", mode, request, MatrixJson.Response.class);
 
@@ -75,6 +84,7 @@ class OpenRouteServiceAdapter implements RoutingPort {
         for (int i = 0; i < places.size(); i++) {
             // Null: there is no way to this place, so we leave it out
             if (seconds.get(i) != null && meters.get(i) != null) {
+                // Joining each place with its time
                 measured.add(new NearestPlace(
                         places.get(i),
                         Duration.ofSeconds(Math.round(seconds.get(i))),
