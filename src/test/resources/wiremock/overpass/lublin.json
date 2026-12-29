@@ -1,0 +1,45 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-24T09:00:00Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 1,
+      "lat": 51.2471,
+      "lon": 22.5589,
+      "tags": { "name": "Żabka", "shop": "convenience", "opening_hours": "Mo-Su 06:00-23:00" }
+    },
+    {
+      "type": "way",
+      "id": 2,
+      "center": { "lat": 51.2486, "lon": 22.5479 },
+      "nodes": [21, 22, 23, 21],
+      "tags": { "name": "Ogród Saski", "leisure": "park" }
+    },
+    {
+      "type": "node",
+      "id": 3,
+      "lat": 51.2459,
+      "lon": 22.5611,
+      "tags": { "highway": "bus_stop", "public_transport": "platform", "name": "Narutowicza 01" }
+    },
+    {
+      "type": "relation",
+      "id": 4,
+      "center": { "lat": 51.2442, "lon": 22.5571 },
+      "members": [{ "type": "way", "ref": 41, "role": "outer" }],
+      "tags": { "type": "multipolygon", "amenity": "school", "name": "Szkoła Podstawowa" }
+    },
+    {
+      "type": "way",
+      "id": 5,
+      "center": { "lat": 51.2478, "lon": 22.5622 },
+      "nodes": [51, 52, 53, 51],
+      "tags": { "leisure": "playground" }
+    }
+  ]
+}

@@ -49,6 +49,20 @@ class ProfileConfigurationTest {
     }
 
     @Test
+    void testProfileCannotCallTheRealApis() {
+        Properties test = documentFor("test");
+
+        assertThat(test.getProperty("nominatim.base-url")).startsWith("http://localhost");
+        assertThat(test.getProperty("overpass.base-url")).startsWith("http://localhost");
+        assertThat(test.getProperty("openrouteservice.base-url")).startsWith("http://localhost");
+    }
+
+    @Test
+    void openRouteServiceKeyComesOnlyFromTheEnvironment() {
+        assertThat(documentFor(null).getProperty("openrouteservice.api-key")).isEqualTo("${ORS_API_KEY:}");
+    }
+
+    @Test
     void localProfileReadsDatabasePasswordFromEnvironment() {
         Properties local = documentFor("local");
 

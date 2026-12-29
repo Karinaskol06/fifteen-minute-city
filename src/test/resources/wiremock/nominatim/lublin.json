@@ -1,0 +1,29 @@
+[
+  {
+    "place_id": 100149,
+    "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+    "osm_type": "way",
+    "osm_id": 107775,
+    "lat": "51.2465",
+    "lon": "22.5603",
+    "category": "building",
+    "type": "yes",
+    "place_rank": 30,
+    "importance": 0.0001,
+    "addresstype": "building",
+    "name": "",
+    "display_name": "10, Narutowicza, Śródmieście, Lublin, województwo lubelskie, 20-004, Polska",
+    "address": {
+      "house_number": "10",
+      "road": "Narutowicza",
+      "suburb": "Śródmieście",
+      "city": "Lublin",
+      "state": "województwo lubelskie",
+      "ISO3166-2-lvl4": "PL-06",
+      "postcode": "20-004",
+      "country": "Polska",
+      "country_code": "pl"
+    },
+    "boundingbox": ["51.2464", "51.2466", "22.5601", "22.5605"]
+  }
+]

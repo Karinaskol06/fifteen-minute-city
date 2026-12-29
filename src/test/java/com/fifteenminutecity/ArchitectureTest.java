@@ -20,17 +20,14 @@ class ArchitectureTest {
             .that().resideInAPackage(DOMAIN)
             .should().onlyDependOnClassesThat().resideInAnyPackage("java..", DOMAIN);
 
-    // allowEmptyShould: these packages have no classes until Stage 2
     @ArchTest
     static final ArchRule applicationKnowsOnlyTheDomainAndSpring = classes()
             .that().resideInAPackage(APPLICATION)
             .should().onlyDependOnClassesThat()
-            .resideInAnyPackage("java..", "org.springframework..", DOMAIN, APPLICATION)
-            .allowEmptyShould(true);
+            .resideInAnyPackage("java..", "org.springframework..", DOMAIN, APPLICATION);
 
     @ArchTest
     static final ArchRule adaptersDoNotKnowEachOther = slices()
             .matching("com.fifteenminutecity.adapter.(*).(*)..")
-            .should().notDependOnEachOther()
-            .allowEmptyShould(true);
+            .should().notDependOnEachOther();
 }
