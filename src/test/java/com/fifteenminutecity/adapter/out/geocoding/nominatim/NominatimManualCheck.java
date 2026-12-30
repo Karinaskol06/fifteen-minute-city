@@ -7,6 +7,7 @@ import com.fifteenminutecity.config.NominatimProperties;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -21,9 +22,10 @@ class NominatimManualCheck {
 
     @Test
     void findsARealAddressInLublin() throws IOException {
+        var properties = new NominatimProperties(
+                "https://nominatim.openstreetmap.org", emailFromDotEnv(), Duration.ofSeconds(1));
         var adapter = new NominatimGeocodingAdapter(
-                RestClient.builder(),
-                new NominatimProperties("https://nominatim.openstreetmap.org", emailFromDotEnv()));
+                RestClient.builder(), properties, new RequestThrottle(properties, new RealAppTime()));
 
         var location = adapter.findByAddress("Narutowicza 10, Lublin").orElseThrow();
 

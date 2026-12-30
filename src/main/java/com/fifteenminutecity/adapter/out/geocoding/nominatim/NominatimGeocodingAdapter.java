@@ -20,8 +20,11 @@ import org.springframework.web.client.RestClientException;
 class NominatimGeocodingAdapter implements GeocodingPort {
 
     private final RestClient http;
+    private final RequestThrottle throttle;
 
-    NominatimGeocodingAdapter(RestClient.Builder builder, NominatimProperties properties) {
+    NominatimGeocodingAdapter(
+            RestClient.Builder builder, NominatimProperties properties, RequestThrottle throttle) {
+        this.throttle = throttle;
         this.http = builder
                 .baseUrl(properties.baseUrl())
                 .defaultHeader(
@@ -35,6 +38,7 @@ class NominatimGeocodingAdapter implements GeocodingPort {
     }
 
     private List<NominatimResult> search(String address) {
+        throttle.waitForTurn();
         try {
             // Prepare a GET request
             List<NominatimResult> results = http.get()

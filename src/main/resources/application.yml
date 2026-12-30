@@ -23,6 +23,8 @@ nominatim:
   base-url: https://nominatim.openstreetmap.org
   # Part of the User-Agent. Nominatim requires one that identifies the app, the email is our addition
   contact-email: ${NOMINATIM_CONTACT_EMAIL:}
+  # Their limit is 1 request per second. A bit more, because some requests travel faster than others
+  min-interval: 1100ms
 
 overpass:
   base-url: https://overpass.private.coffee
