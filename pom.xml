@@ -26,6 +26,8 @@
         <wiremock.version>3.13.2</wiremock.version>
         <archunit.version>1.5.1</archunit.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <!-- Tests tagged "demo" show a mistake on purpose. Run them with -Dgroups=demo -DexcludedGroups=none -->
+        <excludedGroups>demo</excludedGroups>
     </properties>
 
     <dependencies>

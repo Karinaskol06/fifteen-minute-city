@@ -34,14 +34,17 @@ class NominatimGeocodingAdapterTest {
     static final WireMockExtension NOMINATIM =
             WireMockExtension.newInstance().options(wireMockConfig().dynamicPort()).build();
 
+    private final FakeAppTime time = new FakeAppTime();
     private final NominatimGeocodingAdapter adapter = adapterWithTimeout(Duration.ofSeconds(10));
 
-    private static NominatimGeocodingAdapter adapterWithTimeout(Duration timeout) {
+    private NominatimGeocodingAdapter adapterWithTimeout(Duration timeout) {
         var requestFactory = new JdkClientHttpRequestFactory();
         requestFactory.setReadTimeout(timeout);
+        var properties = new NominatimProperties(NOMINATIM.baseUrl(), "test@example.com", Duration.ofSeconds(1));
         return new NominatimGeocodingAdapter(
                 RestClient.builder().requestFactory(requestFactory),
-                new NominatimProperties(NOMINATIM.baseUrl(), "test@example.com"));
+                properties,
+                new RequestThrottle(properties, time));
     }
 
     private static void nominatimAnswers(ResponseDefinitionBuilder answer) {
@@ -75,6 +78,19 @@ class NominatimGeocodingAdapterTest {
                 .withQueryParam("addressdetails", equalTo("1"))
                 .withQueryParam("limit", equalTo("1"))
                 .withHeader("User-Agent", equalTo("fifteen-minute-city (contact: test@example.com)")));
+    }
+
+    /** Also after an error: Nominatim counts that request too. */
+    @Test
+    void everySearchWaitsForItsTurn() {
+        nominatimAnswers(okJson("[]"));
+        adapter.findByAddress("Rynek 1");
+        nominatimAnswers(aResponse().withStatus(500));
+        assertSearchFails(adapter);
+        nominatimAnswers(okJson("[]"));
+        adapter.findByAddress("Rynek 2");
+
+        assertThat(time.sleeps()).containsExactly(Duration.ofSeconds(1), Duration.ofSeconds(1));
     }
 
     @Test
