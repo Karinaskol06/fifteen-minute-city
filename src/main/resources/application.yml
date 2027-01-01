@@ -28,7 +28,7 @@ nominatim:
 
 overpass:
   base-url: https://overpass.private.coffee
-  # Longer than [timeout:25] in the query, so Overpass can tell us itself that it ran out of time
+  # Longer than the 25 s in OverpassPlacesAdapter, so Overpass can tell us itself that it ran out of time
   read-timeout: 30s
 
 openrouteservice:

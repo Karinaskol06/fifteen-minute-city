@@ -28,8 +28,11 @@ docker compose up -d --wait   # start PostGIS and Redis
 - Health check: http://localhost:8080/actuator/health
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - Try an address: http://localhost:8080/api/v1/preview?address=Narutowicza%2010,%20Lublin
+- Choose the details: `POST /api/v1/analyses` in Swagger UI, for example
+  `{"address": "Narutowicza 10, Lublin", "mode": "BIKE", "minutes": 10, "categories": ["GROCERIES"]}`.
+  Only the address is required.
 
-The preview shows up to 5 closest places per category within a 15-minute walk. It can take up to
+Both show up to 5 closest places per category, by default within a 15-minute walk. It can take up to
 half a minute, because the free place search is slow at busy times.
 
 Stop the containers with `docker compose down`. Add `-v` to delete the local data too.

@@ -7,7 +7,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.FieldSource;
 
 class OsmTagsTest {
 
@@ -15,15 +14,6 @@ class OsmTagsTest {
     @EnumSource
     void everyPlaceTypeHasATag(PlaceType type) {
         assertThat(OsmTags.ALL).extracting(OsmTags.Tag::type).contains(type);
-    }
-
-    /** A tag missing from the query would give no error, just "no theatres nearby" everywhere. */
-    @ParameterizedTest
-    @FieldSource("com.fifteenminutecity.adapter.out.places.overpass.OsmTags#ALL")
-    void theQueryAsksForEveryTag(OsmTags.Tag tag) {
-        assertThat(OverpassPlacesAdapter.QUERY.lines())
-                .anyMatch(line -> line.contains("[\"" + tag.key() + "\"")
-                        && line.matches(".*\\b" + tag.value() + "\\b.*"));
     }
 
     @Test

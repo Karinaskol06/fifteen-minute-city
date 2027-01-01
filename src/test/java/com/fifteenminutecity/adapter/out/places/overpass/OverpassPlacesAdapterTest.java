@@ -3,6 +3,7 @@ package com.fifteenminutecity.adapter.out.places.overpass;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.notContaining;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -113,6 +114,9 @@ class OverpassPlacesAdapterTest {
         assertThat(places)
                 .extracting(Place::type)
                 .containsExactly(PlaceType.CONVENIENCE_STORE, PlaceType.SCHOOL);
+        // Overpass is not even asked for parks, so it has less work
+        OVERPASS.verify(1, postRequestedFor(urlEqualTo("/api/interpreter"))
+                .withFormParam("data", containing("supermarket").and(notContaining("leisure"))));
     }
 
     @Test

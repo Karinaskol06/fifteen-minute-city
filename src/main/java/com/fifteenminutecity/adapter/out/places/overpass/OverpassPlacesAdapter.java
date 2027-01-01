@@ -23,24 +23,8 @@ import org.springframework.web.client.RestClientException;
 @Component
 class OverpassPlacesAdapter implements PlacesPort {
 
-    // Written by hand for now, the Builder replaces it in Stage 4.
-    // Every tag here must also be in OsmTags, and the other way round
-
-    // Answer in JSON, within 1200m of the point, whose tag is one of these
-    // maxsize: 128 MiB. Without it Overpass reserves 512, and a busy server refuses us more often
-    static final String QUERY = """
-            [out:json][timeout:25][maxsize:134217728];
-            (
-              nwr(around:{around})["shop"~"^(supermarket|convenience|bakery)$"];
-              nwr(around:{around})["amenity"~"^(marketplace|pharmacy|clinic|doctors|school|kindergarten)$"];
-              nwr(around:{around})["amenity"~"^(cafe|restaurant|library|cinema|theatre)$"];
-              nwr(around:{around})["leisure"~"^(park|playground|sports_centre|fitness_centre|swimming_pool)$"]["access"!~"^(private|no)$"];
-              nwr(around:{around})["railway"~"^(station|halt|tram_stop)$"];
-              nwr(around:{around})["highway"="bus_stop"];
-              nwr(around:{around})["public_transport"="platform"];
-            );
-            out center;
-            """;
+    // So Overpass can tell us itself that it ran out of time
+    private static final int TIMEOUT_SECONDS = 25;
 
     private final RestClient http;
 
@@ -48,7 +32,7 @@ class OverpassPlacesAdapter implements PlacesPort {
         this.http = builder
                 .baseUrl(properties.baseUrl())
                 .defaultHeader(HttpHeaders.USER_AGENT, "fifteen-minute-city")
-                // Searching for places is slow, so it may take longer than our other calls
+                // Searching for places is slow, so it may take longer than the other calls
                 .requestFactory(ClientHttpRequestFactoryBuilder.detect()
                         .build(settings.withReadTimeout(properties.readTimeout())))
                 .build();
@@ -56,17 +40,21 @@ class OverpassPlacesAdapter implements PlacesPort {
 
     @Override
     public List<Place> findNearby(Coordinates center, int radiusMeters, Set<Category> categories) {
-        return search(center, radiusMeters).stream()
+        String query = new OverpassQueryBuilder()
+                .around(center, radiusMeters)
+                .categories(categories)
+                .timeoutSeconds(TIMEOUT_SECONDS)
+                .build();
+        return search(query).stream()
                 .map(OverpassPlacesAdapter::toPlace)
                 .flatMap(Optional::stream)
                 .filter(place -> categories.contains(place.category()))
                 .toList();
     }
 
-    private List<OverpassResponse.Element> search(Coordinates center, int radiusMeters) {
-        String around = radiusMeters + "," + center.latitude() + "," + center.longitude();
+    private List<OverpassResponse.Element> search(String query) {
         var form = new LinkedMultiValueMap<String, String>();
-        form.add("data", QUERY.replace("{around}", around));
+        form.add("data", query);
         try {
             OverpassResponse response = http.post()
                     .uri("/api/interpreter")

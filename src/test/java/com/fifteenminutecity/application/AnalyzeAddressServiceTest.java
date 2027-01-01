@@ -16,11 +16,15 @@ import com.fifteenminutecity.domain.port.GeocodingPort;
 import com.fifteenminutecity.domain.port.PlacesPort;
 import com.fifteenminutecity.domain.port.RoutingPort;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Pattern proof for Adapter: the real service works with hand-written fake adapters.
@@ -29,6 +33,7 @@ import org.junit.jupiter.api.Test;
 class AnalyzeAddressServiceTest {
 
     private static final String ADDRESS = "ul. Narutowicza 10, Lublin";
+    private static final AnalysisRequest WALK_15_MIN = AnalysisRequest.builder(ADDRESS).build();
     private static final GeocodedLocation FOUND = new GeocodedLocation(
             new Coordinates(51.2465, 22.5603), "10, Narutowicza, Lublin", Optional.empty(), Optional.of("Lublin"));
 
@@ -48,14 +53,14 @@ class AnalyzeAddressServiceTest {
 
     @Test
     void closestPlacesOfEachCategoryComeFirst() {
-        var results = service.preview(ADDRESS).orElseThrow().results();
+        var results = service.preview(WALK_15_MIN).orElseThrow().results();
 
         assertThat(results.get(Category.GROCERIES).nearest()).containsExactly(NEAR_SHOP_2_MIN, FAR_SHOP_9_MIN);
     }
 
     @Test
     void exactlyFifteenMinutesIsInAndSixteenIsOut() {
-        var results = service.preview(ADDRESS).orElseThrow().results();
+        var results = service.preview(WALK_15_MIN).orElseThrow().results();
 
         assertThat(results.get(Category.GREEN_SPACE).nearest()).containsExactly(PARK_15_MIN);
         assertThat(results.get(Category.CULTURE).isReached()).isFalse();
@@ -65,7 +70,7 @@ class AnalyzeAddressServiceTest {
     void everyCategoryIsInTheAnswerEvenWithNothingNearby() {
         map.places = List.of();
 
-        var preview = service.preview(ADDRESS).orElseThrow();
+        var preview = service.preview(WALK_15_MIN).orElseThrow();
 
         assertThat(preview.results()).containsOnlyKeys(Category.values());
         assertThat(preview.results().values()).noneMatch(result -> result.isReached());
@@ -73,7 +78,7 @@ class AnalyzeAddressServiceTest {
 
     @Test
     void searchesAndWalksFromTheFoundAddress() {
-        var preview = service.preview(ADDRESS).orElseThrow();
+        var preview = service.preview(WALK_15_MIN).orElseThrow();
 
         assertThat(preview.location()).isEqualTo(FOUND);
         assertThat(map.center).isEqualTo(FOUND.coordinates());
@@ -84,8 +89,50 @@ class AnalyzeAddressServiceTest {
     }
 
     @Test
+    void usesWhatTheUserChose() {
+        var preview = service.preview(AnalysisRequest.builder(ADDRESS)
+                        .mode(TravelMode.BIKE)
+                        .minutes(8)
+                        .categories(Set.of(Category.GROCERIES, Category.CULTURE))
+                        .build())
+                .orElseThrow();
+
+        assertThat(map.categories).containsExactly(Category.GROCERIES, Category.CULTURE);
+        assertThat(streets.mode).isEqualTo(TravelMode.BIKE);
+        assertThat(preview.mode()).isEqualTo(TravelMode.BIKE);
+        assertThat(preview.timeLimit()).isEqualTo(Duration.ofMinutes(8));
+        assertThat(preview.results()).containsOnlyKeys(Category.GROCERIES, Category.CULTURE);
+        // The far shop is 9 minutes away
+        assertThat(preview.results().get(Category.GROCERIES).nearest()).containsExactly(NEAR_SHOP_2_MIN);
+    }
+
+    /** Too small a circle would lose places without an error. */
+    @ParameterizedTest
+    @CsvSource({"WALK, 15, 1250", "WALK, 5, 417", "WALK, 30, 2500", "BIKE, 15, 4500", "BIKE, 30, 9000"})
+    void circleGrowsWithTheSpeedAndTheTime(TravelMode mode, int minutes, int meters) {
+        service.preview(AnalysisRequest.builder(ADDRESS).mode(mode).minutes(minutes).build());
+
+        assertThat(map.radiusMeters).isEqualTo(meters);
+    }
+
+    @Test
+    void onlyTheClosestHundredOfEachCategoryAreMeasured() {
+        List<Place> places = new ArrayList<>(List.of(PARK));
+        for (int i = 150; i >= 1; i--) {
+            places.add(place("Shop " + i, PlaceType.BAKERY, 51.2465 + i * 0.0001));
+        }
+        map.places = places;
+
+        service.preview(WALK_15_MIN);
+
+        assertThat(streets.places).hasSize(101).contains(PARK);
+        assertThat(streets.places.getFirst().name()).contains("Shop 1");
+        assertThat(streets.places).noneMatch(place -> place.name().equals(Optional.of("Shop 101")));
+    }
+
+    @Test
     void unknownAddressIsEmptyAndNobodyElseIsAsked() {
-        assertThat(service.preview("Atlantis 1")).isEmpty();
+        assertThat(service.preview(AnalysisRequest.builder("Atlantis 1").build())).isEmpty();
 
         assertThat(map.center).isNull();
         assertThat(streets.start).isNull();
@@ -100,7 +147,7 @@ class AnalyzeAddressServiceTest {
         var serviceWithBrokenMap = new AnalyzeAddressService(new FakeAddresses(), brokenMap, streets);
 
         assertThatExceptionOfType(ExternalServiceException.class)
-                .isThrownBy(() -> serviceWithBrokenMap.preview(ADDRESS));
+                .isThrownBy(() -> serviceWithBrokenMap.preview(WALK_15_MIN));
     }
 
     private static Place place(String name, PlaceType type, double latitude) {
@@ -139,12 +186,14 @@ class AnalyzeAddressServiceTest {
                 FAR_SHOP, FAR_SHOP_9_MIN, NEAR_SHOP, NEAR_SHOP_2_MIN, PARK, PARK_15_MIN, LIBRARY, LIBRARY_16_MIN);
         Coordinates start;
         TravelMode mode;
+        List<Place> places;
 
         @Override
         public List<NearestPlace> measure(Coordinates start, TravelMode mode, List<Place> places) {
             this.start = start;
             this.mode = mode;
-            return places.stream().map(WAYS::get).toList();
+            this.places = places;
+            return places.stream().map(WAYS::get).filter(Objects::nonNull).toList();
         }
 
         @Override

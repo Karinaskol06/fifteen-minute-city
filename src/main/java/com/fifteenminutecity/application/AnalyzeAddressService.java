@@ -6,13 +6,12 @@ import com.fifteenminutecity.domain.model.Coordinates;
 import com.fifteenminutecity.domain.model.GeocodedLocation;
 import com.fifteenminutecity.domain.model.NearestPlace;
 import com.fifteenminutecity.domain.model.Place;
-import com.fifteenminutecity.domain.model.TravelMode;
 import com.fifteenminutecity.domain.port.GeocodingPort;
 import com.fifteenminutecity.domain.port.PlacesPort;
 import com.fifteenminutecity.domain.port.RoutingPort;
-import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,13 +21,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class AnalyzeAddressService {
 
-    // Fixed for now, the user will choose them from Stage 4
-    static final TravelMode MODE = TravelMode.WALK;
-    static final Duration TIME_LIMIT = Duration.ofMinutes(15);
-
-    // openrouteservice walks 5 km/h, so 1250 m in 15 minutes. Streets are never shorter
-    // than a straight line, so a place outside this circle is always too far
-    static final int RADIUS_METERS = 1250;
+    static final int MAX_CANDIDATES = 100;
 
     private final GeocodingPort geocoding;
     private final PlacesPort places;
@@ -41,19 +34,51 @@ public class AnalyzeAddressService {
     }
 
     /** Empty when the address was not found. */
-    public Optional<AddressPreview> preview(String address) {
-        return geocoding.findByAddress(address).map(this::previewAround);
+    public Optional<AddressPreview> preview(AnalysisRequest request) {
+        return geocoding.findByAddress(request.address())
+                .map(location -> previewAround(location, request));
     }
 
-    private AddressPreview previewAround(GeocodedLocation location) {
+    private AddressPreview previewAround(GeocodedLocation location, AnalysisRequest request) {
         Coordinates start = location.coordinates();
-        List<Place> nearby = places.findNearby(start, RADIUS_METERS, EnumSet.allOf(Category.class));
-        List<NearestPlace> measured = routing.measure(start, MODE, nearby);
+        // Paces inside the approximate circle, limiting their amount
+        List<Place> nearby = places.findNearby(start, radiusMeters(request), request.categories());
+        // candidates() shortens list (for each category sorts by straight-line distance)
+        // ORS measures walking time + distance along real streets for all places
+        List<NearestPlace> measured = routing.measure(start, request.mode(),
+                candidates(start, nearby, request));
 
         Map<Category, CategoryResult> results = new EnumMap<>(Category.class);
-        for (Category category : Category.values()) {
-            results.put(category, CategoryResult.closestOf(category, measured, TIME_LIMIT));
+        for (Category category : request.categories()) {
+            // closestOf() takes one category, removes everything over the time limit,
+            // sorts by time and keeps the first 5
+            results.put(category, CategoryResult.closestOf(category, measured, request.timeLimit()));
         }
-        return new AddressPreview(location, MODE, TIME_LIMIT, results);
+        return new AddressPreview(location, request.mode(), request.timeLimit(), results);
+    }
+
+    /**
+     * How far the user can get at most, for example 1250 m in 15 minutes on foot. 
+     */
+    private static int radiusMeters(AnalysisRequest request) {
+        // The highest speeds ORS uses
+        int metersPerHour = switch (request.mode()) {
+            case WALK -> 5_000;
+            case BIKE -> 18_000;
+        };
+        // Rounded up, so a place right at the edge is not lost
+        return Math.ceilDiv(metersPerHour * (int) request.timeLimit().toMinutes(), 60);
+    }
+
+    private static List<Place> candidates(Coordinates start, List<Place> nearby, AnalysisRequest request) {
+        List<Place> candidates = new ArrayList<>();
+        for (Category category : request.categories()) {
+            nearby.stream()
+                    .filter(place -> place.category() == category)
+                    .sorted(Comparator.comparingDouble(place -> start.metersTo(place.coordinates())))
+                    .limit(MAX_CANDIDATES)
+                    .forEach(candidates::add);
+        }
+        return candidates;
     }
 }
