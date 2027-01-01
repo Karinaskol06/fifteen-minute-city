@@ -11,6 +11,7 @@ final class OsmTags {
     record Tag(String key, String value, PlaceType type) {}
 
     // The first match wins. A bus stop is often tagged as a platform too, so platform is last
+    // From smaller Overpass categories to our larger ones
     static final List<Tag> ALL = List.of(
             new Tag("shop", "supermarket", PlaceType.SUPERMARKET),
             new Tag("shop", "convenience", PlaceType.CONVENIENCE_STORE),

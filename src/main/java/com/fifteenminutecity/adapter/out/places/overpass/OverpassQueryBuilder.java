@@ -14,11 +14,14 @@ final class OverpassQueryBuilder {
     // 128 MiB. Without it Overpass reserves 512, and a busy server refuses more often
     private static final int MAX_SIZE_BYTES = 128 * 1024 * 1024;
 
+    // Builder's memory (aren't final because filled in later)
     private Coordinates center;
     private int radiusMeters;
     private Set<Category> categories = Set.of();
     private int timeoutSeconds;
 
+    /** Optional values have their own methods, that can change the defaults */
+    // The point and the radius belong together (radius around the point)
     OverpassQueryBuilder around(Coordinates center, int radiusMeters) {
         this.center = center;
         this.radiusMeters = radiusMeters;
@@ -61,10 +64,12 @@ final class OverpassQueryBuilder {
     }
 
     /** For groceries: shop = [supermarket, convenience, bakery], amenity = [marketplace]. */
+    // For each big category collect small related ones
     private Map<String, List<String>> valuesByKey() {
         // LinkedHashMap keeps the order, so the same request always gives the same text
         Map<String, List<String>> values = new LinkedHashMap<>();
         for (OsmTags.Tag tag : OsmTags.ALL) {
+            // The row -> its type -> its category
             if (categories.contains(tag.type().category())) {
                 values.computeIfAbsent(tag.key(), key -> new ArrayList<>()).add(tag.value());
             }
@@ -79,7 +84,7 @@ final class OverpassQueryBuilder {
                 ? "[\"" + key + "\"=\"" + values.getFirst() + "\"]"
                 // ^ and $: the whole value must match, not only a part of it
                 : "[\"" + key + "\"~\"^(" + String.join("|", values) + ")$\"]";
-        // Nobody can use a neighbour's private swimming pool
+        // No private spots
         String notPrivate = key.equals("leisure") ? "[\"access\"!~\"^(private|no)$\"]" : "";
         return around + tag + notPrivate + ";";
     }

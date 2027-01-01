@@ -72,12 +72,12 @@ public final class AnalysisRequest {
         private String profile = "standard";
         private Set<Category> categories = EnumSet.allOf(Category.class);
 
+        // Required value is in a constructor
         private Builder(String address) {
             this.address = address;
         }
 
         // Each method returns the same builder, so the calls can be chained
-
         public Builder mode(TravelMode mode) {
             this.mode = mode;
             return this;

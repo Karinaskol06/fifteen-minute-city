@@ -2,6 +2,7 @@ package com.fifteenminutecity.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -48,7 +49,7 @@ class PreviewControllerTest {
     @Test
     void showsPlacesByCategory() {
         var playground = new Place(Optional.empty(), PlaceType.PLAYGROUND, new Coordinates(51.2478, 22.5622));
-        when(service.preview("Narutowicza 10, Lublin"))
+        when(service.preview(argThat(request -> request.address().equals("Narutowicza 10, Lublin"))))
                 .thenReturn(Optional.of(new AddressPreview(
                         new GeocodedLocation(
                                 new Coordinates(51.2465, 22.5603),
@@ -101,14 +102,15 @@ class PreviewControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void blankAddressIs400AndNobodyIsAsked(String address) {
-        assertProblem(preview(address), 400, "Validation failure");
+        assertProblem(preview(address), 400, "Some values are not correct");
 
         verifyNoInteractions(service);
     }
 
     @Test
     void tooLongAddressIs400() {
-        assertProblem(preview("a".repeat(201)), 400, "Validation failure");
+        assertThat(preview("a".repeat(201))).hasStatus(400).bodyJson().extractingPath("$.problems").asArray()
+                .containsExactly("Address must have at most 200 characters, got 201");
     }
 
     @Test
